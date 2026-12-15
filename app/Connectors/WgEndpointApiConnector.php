@@ -2,6 +2,8 @@
 
 namespace App\Connectors;
 
+use Illuminate\Support\Facades\Log;
+
 use App\Helpers\WgEndpointApiHelper;
 use App\Models\Server;
 use Http;
@@ -16,15 +18,20 @@ class WgEndpointApiConnector
 	public static function pushToEndpoints(Server $server): void
 	{
 		if (!config('wireguard.wg_endpoint_api.push_enabled')) {
-			\Log::debug('Push to Endpoints: Push not enabled');
 			return;
 		}
 
 		$configuration = WgEndpointApiHelper::serverToArray($server);
 
 		foreach (config('wireguard.wg_endpoint_api.hosts') as $endpoint) {
-			Http::withHeader('X-API-Key', $endpoint['api_key'])
-				->post("{$endpoint['uri']}/interfaces/{$server->interface_name}/sync", $configuration);
+			try {
+				Http::withHeader('X-API-Key', $endpoint['api_key'])
+					->connectTimeout(2)
+					->timeout(2)
+					->post("{$endpoint['uri']}/interfaces/{$server->interface_name}/sync", $configuration);
+			} catch (\Throwable $ex) {
+				Log::warning("Could not sync Wireguard configuration to host {$endpoint['uri']}: {$ex->getMessage()}");
+			}
 		}
 	}
 }
