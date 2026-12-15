@@ -22,16 +22,20 @@ class WgEndpointApiConnector
 		}
 
 		$configuration = WgEndpointApiHelper::serverToArray($server);
+		$successfulSyncs = 0;
 
 		foreach (config('wireguard.wg_endpoint_api.hosts') as $endpoint) {
 			try {
 				Http::withHeader('X-API-Key', $endpoint['api_key'])
-					->connectTimeout(2)
-					->timeout(2)
 					->post("{$endpoint['uri']}/interfaces/{$server->interface_name}/sync", $configuration);
+				$successfulSyncs++;
 			} catch (\Throwable $ex) {
 				Log::warning("Could not sync Wireguard configuration to host {$endpoint['uri']}: {$ex->getMessage()}");
 			}
+		}
+
+		if (!$successfulSyncs && \count(config('wireguard.wg_endpoint_api.hosts')) > 0) {
+			throw new \Exception("Unable to sync to any Wireguard hosts!");
 		}
 	}
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Connectors\WgEndpointApiConnector;
+use App\Jobs\UpdateWireguardEndpoints;
 use Illuminate\Database\Eloquent\Model;
 
 class WireguardComponentBaseModel extends Model
@@ -31,19 +32,19 @@ class WireguardComponentBaseModel extends Model
 		switch (\get_class($model)) {
 			case Server::class:
 				/** @var Server $model */
-				WgEndpointApiConnector::pushToEndpoints($model);
+				UpdateWireguardEndpoints::dispatch($model);
 				break;
 			case Peer::class:
 				/** @var Peer $model */
-				WgEndpointApiConnector::pushToEndpoints($model->server);
+				UpdateWireguardEndpoints::dispatch($model->server);
 				break;
 			case ServerAllowedIp::class:
 				/** @var ServerAllowedIp $model */
-				WgEndpointApiConnector::pushToEndpoints($model->server);
+				UpdateWireguardEndpoints::dispatch($model->server);
 				break;
 			case PeerAllowedIp::class:
 				/** @var PeerAllowedIp $model */
-				WgEndpointApiConnector::pushToEndpoints($model->peer->server);
+				UpdateWireguardEndpoints::dispatch($model->peer->server);
 				break;
 		}
 	}
