@@ -1,7 +1,7 @@
 <?php
 
 return [
-	'keepalive' => intval(env('WG_KEEPALIVE', 15)),
+	'keepalive' => is_numeric(env('WG_KEEPALIVE', null))? intval(env('WG_KEEPALIVE')) : null,
 	'interface_management' => !((bool) env('WG_DISABLE_INTERFACE_MANAGEMENT', false)),
 	'wg_endpoint_api' => [
 		'push_enabled' => (bool) env('WG_ENDPOINT_API_HOSTS', false),

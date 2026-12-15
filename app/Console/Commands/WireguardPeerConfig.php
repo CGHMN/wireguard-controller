@@ -63,6 +63,6 @@ class WireguardPeerConfig extends Command implements PromptsForMissingInput
 			$this->fail("Peer with ID {$peer_id} in server '{$server->name}' not found");
 		}
 
-		$this->line(WireguardConnector::generate_peer_config($server, $peer->id));
+		$this->line(WireguardConnector::generate_peer_config($server, $peer));
     }
 }

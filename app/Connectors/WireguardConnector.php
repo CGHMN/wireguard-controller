@@ -18,6 +18,8 @@ class WireguardConnector
 	 */
 	public static function generate_server_config(Server $server): string
 	{
+		$keepalive = config('wireguard.keepalive');
+
 		$config = <<<EOF
 		# WARNING: This configuration file is managed by the wireguard-controller API!
 		# Any manual changes in this file may be overwritten at any time.
@@ -35,9 +37,7 @@ class WireguardConnector
 			[Peer]
 			# {$peer->name}
 			PublicKey = {$peer->public_key}
-			PersistentKeepalive = 15
-			\n
-			EOF;
+			EOF . "\n";
 
 			if ($peer->preshared_key) {
 				$config .= "PresharedKey = {$peer->preshared_key}\n";
@@ -48,8 +48,13 @@ class WireguardConnector
 				$allowed_ips[] = $ip->cidr;
 			}
 
-			$config .= "AllowedIPs = " . join(', ', [$peer->tunnel_ip, ...$allowed_ips]);
-			$config .= "\n\n";
+			$config .= "AllowedIPs = " . join(', ', [$peer->tunnel_ip, ...$allowed_ips]) . "\n";
+
+			if ($keepalive) {
+				$config .= "PersistentKeepalive = {$keepalive}\n";
+			}
+
+			$config .= "\n";
 		}
 
 		return $config;
@@ -62,7 +67,7 @@ class WireguardConnector
 	 * @param ?string $private_key Optional private key of the peer to embed into the config
 	 * @return string Wireguard configuration as multi-line string
 	 */
-	public static function generate_peer_config(Server $server, Peer $peer, ?string $private_key = null): string
+	public static function generate_peer_config(Server $server, Peer $peer, ?string $private_key = null, ?int $persistent_keepalive = 15): string
 	{
 		$allowed_ips_str = $server->allowed_ips->pluck('cidr')->join(',');
 
@@ -81,14 +86,17 @@ class WireguardConnector
 		PublicKey = {$server->public_key}
 		AllowedIPs = {$allowed_ips_str}
 		Endpoint = {$server->endpoint}:{$server->listen_port}
-		PersistentKeepalive = 15
-		PEER_CONFIG;
+		PEER_CONFIG . "\n";
 
-		if ($peer->preshared_key) {
-			$output .= "\nPresharedKey = {$peer->preshared_key}\n";
+		if ($persistent_keepalive) {
+			$output .= "PersistentKeepalive = {$persistent_keepalive}\n";
 		}
 
-		return $output;
+		if ($peer->preshared_key) {
+			$output .= "PresharedKey = {$peer->preshared_key}\n";
+		}
+
+		return trim($output);
 	}
 
 	/**
